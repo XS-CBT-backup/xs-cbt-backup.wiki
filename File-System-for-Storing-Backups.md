@@ -5,6 +5,7 @@
 | COW semantics               | :heavy_check_mark:       | :heavy_check_mark:  |
 | ACID Transaction            | :heavy_check_mark:       | ❔  |
 | Query File Checksum          | ❔       | :heavy_multiplication_x: See https://stackoverflow.com/questions/32761299/btrfs-ioctl-get-file-checksums-from-userspace https://www.spinics.net/lists/linux-btrfs/msg41687.html https://unix.stackexchange.com/questions/191754/how-do-i-view-the-btrfs-checksum-of-a-file  |
+| Programming Language-Independent | ✖️ | ✔️  |
 
 [Zbox]: https://github.com/zboxfs/zbox
 [Btrfs]: https://btrfs.wiki.kernel.org/index.php/Main_Page
