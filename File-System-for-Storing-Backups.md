@@ -1,6 +1,6 @@
 |                             | [Zbox]                   | [Btrfs]    |
 | --------------------------- | ------------------------ | ------------------------ |
-| Deduplication    | :heavy_check_mark: Built-in (batch or inband / synchronous ❔ ) | [Tools for batch (out of band) deduplication](https://btrfs.wiki.kernel.org/index.php/Deduplication)  |
+| Deduplication    | :heavy_check_mark: Built-in - [probably inband (synchronous)](https://docs.rs/zbox/0.1.3/zbox/struct.File.html#writing) ❔ ) | [Tools for batch (out of band) deduplication](https://btrfs.wiki.kernel.org/index.php/Deduplication)  |
 | Encrypttion      | :heavy_check_mark:       | ❔       |
 | COW semantics               | :heavy_check_mark:       | :heavy_check_mark:  |
 | ACID Transaction            | :heavy_check_mark:       | ❔  |
