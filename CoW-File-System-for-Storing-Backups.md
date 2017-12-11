@@ -9,5 +9,10 @@
 | Windows Support | :heavy_multiplication_x: not yet | :heavy_multiplication_x:  |
 | Sparse Files | ❔ | :heavy_check_mark:  https://wiki.archlinux.org/index.php/Sparse_file |
 
+Advantages of using a CoW filesystem: 
+* We do not need to coalesce the incremental backups ourselves. We get it for free.
+* We can immediately checksum the whole VDI without having to do coalescing, and compare it to the checksum on the server side. This provides extra safety, and ensures the integrity of the backups.
+* We get data chunk deduplication for free. This means that if there is some duplication in the VDI's data itself, hopefully we'll use even less space than the physical size of the VDI.
+
 [Zbox]: https://github.com/zboxfs/zbox
 [Btrfs]: https://btrfs.wiki.kernel.org/index.php/Main_Page
