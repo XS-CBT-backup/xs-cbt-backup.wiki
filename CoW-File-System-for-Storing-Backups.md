@@ -7,7 +7,7 @@
 | Query File Checksum          | ❔       | :heavy_multiplication_x: See https://stackoverflow.com/questions/32761299/btrfs-ioctl-get-file-checksums-from-userspace https://www.spinics.net/lists/linux-btrfs/msg41687.html https://unix.stackexchange.com/questions/191754/how-do-i-view-the-btrfs-checksum-of-a-file  |
 | Programming Language-Independent | :heavy_multiplication_x:  |:heavy_check_mark:   |
 | Windows Support | :heavy_multiplication_x: not yet | :heavy_multiplication_x:  |
-| Sparse Files | ❔ | :heavy_check_mark:  https://wiki.archlinux.org/index.php/Sparse_file |
+| Sparse Files | ❔ | :heavy_check_mark:  yes, using truncate https://wiki.archlinux.org/index.php/Sparse_file |
 
 Advantages of using a CoW filesystem: 
 * We do not need to coalesce the incremental backups ourselves. We get it for free.
