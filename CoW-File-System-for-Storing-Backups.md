@@ -11,7 +11,7 @@
 
 Advantages of using a CoW filesystem: 
 * We do not need to coalesce the incremental backups ourselves. We get it for free.
-* We can remove easily intermediate backups by just deleting the corresponding files.
+* We can easily remove intermediate backups by just deleting the corresponding files.
 * We can immediately checksum the whole VDI without having to do coalescing, and compare it to the checksum on the server side. This provides extra safety, and ensures the integrity of the backups.
 * We get data chunk deduplication for free. This means that if there is some duplication in the VDI's data itself, hopefully we'll use even less space than the physical size of the VDI.
 
