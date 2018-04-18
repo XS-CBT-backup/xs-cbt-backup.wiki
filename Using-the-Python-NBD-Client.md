@@ -11,7 +11,7 @@ nbd_socket = sys.argv[1]
 offset = int(sys.argv[2])
 length = int(sys.argv[3])
 
-exportname = 'qemu_node'
+exportname = ''
 c = PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_tls=False, connect=False)
 
 c.negotiate_structured_reply()
@@ -46,7 +46,7 @@ logging.basicConfig(level=logging.WARNING)
 print('Usage: inspect.py <NBD Unix domain socket>')
 nbd_socket = sys.argv[1]
 
-exportname = 'qemu_node'
+exportname = ''
 
 max_request_len = 2 ** 25
 max_request_len = max_request_len - (max_request_len % 512)
