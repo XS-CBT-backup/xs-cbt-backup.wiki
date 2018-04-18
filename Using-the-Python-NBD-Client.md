@@ -1,3 +1,5 @@
+Usage examples of the Python-based NBD client found in this repo, `python_nbd_client.py`.
+
 Query block status and use structured read for a given extent:
 ```python
 from python_nbd_client import PythonNbdClient
