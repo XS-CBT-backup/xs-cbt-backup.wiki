@@ -103,3 +103,75 @@ with PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_t
 				holes += chunk['hole_size']
 	print('size: {} data: {} holes: {}'.format(size, data, holes))
 ```
+
+Discover the allocated extents using the block status NBD extension:
+```python
+import python_nbd_client
+from python_nbd_client import PythonNbdClient
+import sys
+import logging
+
+logging.basicConfig(level=logging.WARNING)
+print('Usage: extents.py <NBD Unix domain socket>')
+nbd_socket = sys.argv[1]
+
+exportname = ''
+
+max_request_len = 2 ** 32 - 1
+max_request_len = max_request_len - (max_request_len % 512)
+
+def get_extents(c):
+	size = c.get_size()
+	offset = 0
+	while offset < size:
+		request_len = min(max_request_len, size - offset)
+		for s in c.query_block_status(offset, request_len):
+			if s['reply_type'] & python_nbd_client.NBD_REPLY_TYPE_ERROR_BIT != 0:
+				raise Exception(s)
+			if s['reply_type'] != python_nbd_client.NBD_REPLY_TYPE_BLOCK_STATUS:
+				raise Exception('Unexpected reply type: {}'.format(s))
+			descriptors = s['descriptors']
+			for d in descriptors:
+				offset += d[0]
+				yield d
+
+with PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_tls=False, connect=False) as c:
+	c.negotiate_structured_reply()
+
+	print('getting block size info:')
+	print(c.request_info(exportname, [python_nbd_client.NBD_INFO_BLOCK_SIZE]))
+
+	print('list of all meta contexts:')
+	print(c.list_meta_contexts(exportname, []))
+
+	context = 'base:allocation'
+	print('selecting metadata context: ' + context)
+	print(c.set_meta_contexts(exportname, [context]))
+
+	c.connect(exportname)
+
+	size = c.get_size()
+	print('size: {} bytes'.format(size))
+
+	data = 0
+	holes = 0
+	zeroes = 0
+
+	offset = 0
+	for e in get_extents(c):
+		(length, descriptors) = e
+		hole = descriptors & 1
+		zero = descriptors & 3
+		if hole:
+			assert(zero)
+			holes += length
+		elif zero:
+			zeroes += length
+		else:
+			assert(descriptors == 0)
+			data += length
+		print('{}: {} bytes: {} - {}'.format(descriptors, length, offset, length + offset))
+		offset += length
+
+	print('size: {} data: {} zeroes: {} holes: {}'.format(size, data, zeroes, holes))
+```
