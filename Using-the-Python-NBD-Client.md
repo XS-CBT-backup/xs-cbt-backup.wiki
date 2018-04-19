@@ -53,7 +53,7 @@ exportname = ''
 max_request_len = 2 ** 25
 max_request_len = max_request_len - (max_request_len % 512)
 
-def chunk_to_string(chunk):
+def chunk_to_extent(chunk):
 	reply_type = chunk['reply_type']
 	offset = None
 	length = None
@@ -65,22 +65,42 @@ def chunk_to_string(chunk):
 		reply_type = 'HOLE'
 		offset = chunk['offset']
 		length = chunk['hole_size']
-	elif reply_type == NBD_REPLY_TYPE_NONE:
-		reply_type = 'NONE'
-	elif reply_type == NBD_REPLY_TYPE_BLOCK_STATUS:
-		reply_type = 'BLOCK_STATUS'
-	elif reply_type == NBD_REPLY_TYPE_ERROR_OFFSET:
-		reply_type = 'ERROR'
-		offset = chunk['offset']
-	elif reply_type == NBD_REPLY_TYPE_ERROR:
-		raise Exception('NBD_REPLY_TYPE_ERROR')
 	else:
-		raise Exception('Unknown chunk')
-	return '{}: {} bytes: {} - {}'.format(reply_type, length, offset, offset + length)
+		raise Exception('Unexpected chunk: {}'.format(chunk))
+	return {'reply_type':reply_type, 'offset':offset, 'length':length}
 
-# TODO max length
-def read_chunks(client):
-	size = client.get_size()
+def print_extent(extent):
+	reply_type = extent['reply_type']
+	length = extent['length']
+	offset = extent['offset']
+	print( '{}: {} bytes: {} - {}'.format(reply_type, length, offset, offset + length))
+
+def to_extents(chunks):
+	for chunk in chunks:
+		yield chunk_to_extent(chunk)
+
+def merge_extents(extents):
+	last = None
+	for extent in extents:
+		if last is not None and last['reply_type'] == extent['reply_type']:
+			if last['offset'] + last['length'] == extent['offset']:
+				last = {'reply_type':last['reply_type'],'length':(last['length'] + extent['length']),'offset':last['offset']}
+			else:
+				yield last
+				last = extent
+		else:
+			if last is not None:
+				yield last
+			last = extent
+	if last is not None:
+		yield last
+
+def get_chunks(c):
+	size = c.get_size()
+	for offset in range(0, size, max_request_len):
+		request_len = min(size - offset, max_request_len)
+		for chunk in c.read(offset, request_len):
+			yield chunk
 
 with PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_tls=False, connect=False) as c:
 	c.negotiate_structured_reply()
@@ -91,16 +111,15 @@ with PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_t
 
 	data = 0
 	holes = 0
+	
+	extents = merge_extents(to_extents(get_chunks(c)))
+	for extent in extents:
+		print_extent(extent)
+		if extent['reply_type'] == python_nbd_client.NBD_REPLY_TYPE_OFFSET_DATA:
+			data+=extent['length']
+		elif extent['reply_type'] == python_nbd_client.NBD_REPLY_TYPE_OFFSET_HOLE:
+			holes+=extent['length']
 
-	for offset in range(0, size, max_request_len):
-		request_len = min(size - offset, max_request_len)
-		# TODO error handling
-		for chunk in c.read(offset, request_len):
-			print(chunk_to_string(chunk))
-			if chunk['reply_type'] == python_nbd_client.NBD_REPLY_TYPE_OFFSET_DATA:
-				data += len(chunk['data'])
-			elif chunk['reply_type'] == python_nbd_client.NBD_REPLY_TYPE_OFFSET_HOLE:
-				holes += chunk['hole_size']
 	print('size: {} data: {} holes: {}'.format(size, data, holes))
 ```
 
@@ -132,8 +151,25 @@ def get_extents(c):
 				raise Exception('Unexpected reply type: {}'.format(s))
 			descriptors = s['descriptors']
 			for d in descriptors:
-				offset += d[0]
-				yield d
+				(length, flags) = d
+				yield {'offset':offset, 'length':length, 'flags':flags}
+				offset += length
+
+def merge_extents(extents):
+	last = None
+	for extent in extents:
+		if last is not None and last['flags'] == extent['flags']:
+			if last['offset'] + last['length'] == extent['offset']:
+				last = {'offset':last['offset'],'length':(last['length']+extent['length']),'flags':last['flags']}
+			else:
+				yield last
+				last = extent
+		else:
+			if last is not None:
+				yield last
+			last = extent
+	if last is not None:
+		yield last
 
 with PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_tls=False, connect=False) as c:
 	c.negotiate_structured_reply()
@@ -157,21 +193,21 @@ with PythonNbdClient(address=nbd_socket, exportname=exportname, unix=True, use_t
 	holes = 0
 	zeroes = 0
 
-	offset = 0
-	for e in get_extents(c):
-		(length, descriptors) = e
-		hole = descriptors & 1
-		zero = descriptors & 3
+	for e in merge_extents(get_extents(c)):
+		offset = e['offset']
+		flags = e['flags']
+		length = e['length']
+		hole = flags & 1
+		zero = flags & 3
 		if hole:
 			assert(zero)
 			holes += length
 		elif zero:
 			zeroes += length
 		else:
-			assert(descriptors == 0)
+			assert(flags == 0)
 			data += length
-		print('{}: {} bytes: {} - {}'.format(descriptors, length, offset, length + offset))
-		offset += length
+		print('{}: {} bytes: {} - {}'.format(flags, length, offset, length + offset))
 
 	print('size: {} data: {} zeroes: {} holes: {}'.format(size, data, zeroes, holes))
 ```
